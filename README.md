@@ -1,20 +1,24 @@
-> Modified from [mbentley/timemachine](https://github.com/mbentley/docker-timemachine) to focus on Raspberry Pis
-# tmcdo1/docker-timemachine
+# docker-timemachine
 
-Docker image to run Samba to provide a compatible Time Machine for MacOS
+> Samba-based Time Machine server for macOS, forked from [mbentley/docker-timemachine](https://github.com/mbentley/docker-timemachine) and focused on SMB and multi-architecture images (including Raspberry Pi).
 
 ## Tags
 
-* `latest` - SMB image based off of alpine for ARMhf
+Images are published to GitHub Container Registry as multi-architecture manifests for `linux/amd64`, `linux/arm64`, and `linux/arm/v7`:
+
+* `latest` – SMB image based on Alpine Linux
 
 To pull this image:
-`docker pull tom20mcd/timemachine-rpi`
+
+```bash
+docker pull ghcr.io/yriveiro/docker-timemachine:latest
+```
 
 ## Example usage for SMB
 
 Example usage with `--net=host` to allow Avahi discovery; all available environment variables set to their default values:
 
-```
+```bash
 docker run -d --restart=unless-stopped \
   --name timemachine \
   --net=host \
@@ -38,12 +42,12 @@ docker run -d --restart=unless-stopped \
   -v timemachine-var-lib-samba:/var/lib/samba \
   -v timemachine-var-cache-samba:/var/cache/samba \
   -v timemachine-run-samba:/run/samba \
-  tom20mcd/timemachine-rpi
+  ghcr.io/yriveiro/docker-timemachine:latest
 ```
 
 Example usage with exposing ports _without_ Avahi discovery; all available environment variables set to their default values:
 
-```
+```bash
 docker run -d --restart=unless-stopped \
   --name timemachine \
   --hostname timemachine \
@@ -71,7 +75,7 @@ docker run -d --restart=unless-stopped \
   -v timemachine-var-lib-samba:/var/lib/samba \
   -v timemachine-var-cache-samba:/var/cache/samba \
   -v timemachine-run-samba:/run/samba \
-  tom20mcd/timemachine-rpi
+  ghcr.io/yriveiro/docker-timemachine:latest
 ```
 
 ### Tips for Automatic Discovery w/Avahi
@@ -80,7 +84,7 @@ This works best with `--net=host` so that discovery can be broadcast.  Otherwise
 
 ### Conflicts with Samba and/or Avahi on the Host
 
-__Note__: If you are already running Samba on your Docker host (or you're wanting to run this on your NAS), you should be aware that using `--net=host` will cause a conflict with the Samba install.  As an alternative, you can use the [`macvlan` driver in Docker](https://docs.docker.com/network/macvlan/) which will allow you to map a static IP address to your container.  If you have issues setting up Time Machine with the configuration, feel free to open an issue and I can assist - this is how I persoanlly run time machine.
+__Note__: If you are already running Samba on your Docker host (or you're wanting to run this on your NAS), you should be aware that using `--net=host` will cause a conflict with the Samba install.  As an alternative, you can use the [`macvlan` driver in Docker](https://docs.docker.com/network/macvlan/) which will allow you to map a static IP address to your container.  If you have issues setting up Time Machine with the configuration, feel free to open an issue and I can assist - this is how I personally run time machine.
 
 1. Create a `macvlan` Docker network (assuming your local subnet is `192.168.0.0/24`, the default gateway is `192.168.0.1`, and `eth0` for the host's network interface):
 
@@ -97,7 +101,7 @@ __Note__: If you are already running Samba on your Docker host (or you're wantin
 
    The `macvlan` driver can use another network interface as the documentation states above but in cases where multiple network interfaces may exist and they might not all be connected, choosing the primary network interface is generally safe.
 
-1. Add `--network macvlan1` and `--ip 192.168.0.x` to your `docker run` command where `192.168.0.x` is a static IP to assign to Time Machine
+2. Add `--network macvlan1` and `--ip 192.168.0.x` to your `docker run` command where `192.168.0.x` is a static IP to assign to Time Machine.
 
 ### Volume & File system Permissions
 
@@ -105,7 +109,7 @@ If you're using an external volume like in the example above, you will need to s
 
 Also note that if you change the `TM_USERNAME` value that it will change the data path from `/opt/timemachine` to `/opt/<value-of-TM_USERNAME>`.
 
-Default credentials:
+Default credentials (change `PASSWORD` before exposing the share):
 
 * Username: `timemachine`
 * Password: `timemachine`
@@ -115,7 +119,7 @@ Default credentials:
 | Variable | Default | Description |
 | :------- | :------ | :---------- |
 | `CUSTOM_SMB_CONF` | `false` | indicates that you are going to bind mount a custom config to `/etc/samba/smb.conf` if set to `true` |
-| `CUSTOM_USER` | `false` | indicates that you are going to bind mount `/etc/password`, `/etc/group`, and `/etc/shadow`; and create data directories if set to `true` |
+| `CUSTOM_USER` | `false` | indicates that you are going to bind mount `/etc/passwd`, `/etc/group`, and `/etc/shadow`; and create data directories if set to `true` |
 | `DEBUG_LEVEL` | `1` | sets the debug level for `nmbd` and `smbd` |
 | `EXTERNAL_CONF` | _not set_ | specifies a directory in which individual variable files, ending in `.conf`, for multiple users; see [Adding Multiple Users & Shares](#adding-multiple-users--shares) for more info |
 | `HIDE_SHARES` | `no` | set to `yes` if you would like only the share(s) a user can access to appear |
@@ -125,6 +129,7 @@ Default credentials:
 | `TM_UID` | `1000` | sets the UID of the `TM_USERNAME` user |
 | `TM_GID` | `1000` | sets the GID of the `TM_GROUPNAME` group |
 | `PASSWORD` | `timemachine` | sets the password for the `timemachine` user |
+| `PASSWORD_FILE` | _not set_ | path to a file containing the password; mutually exclusive with `PASSWORD` |
 | `SET_PERMISSIONS` | `false` | set to `true` to have the entrypoint set ownership and permission on `/opt/timemachine` |
 | `SHARE_NAME` | `TimeMachine` | sets the name of the timemachine share to TimeMachine by default |
 | `SMB_PORT` | `445` | sets the port that Samba will be available on |
@@ -155,8 +160,8 @@ TM_GID=1000
 
 This run command has the necessary path to where the external user files will be mounted (set in `EXTERNAL_CONF`) and the volume mount that matches the path specified in `EXTERNAL_CONF`.
 
-```
-docker run -d --restart=always \
+```bash
+docker run -d --restart=unless-stopped \
   --name timemachine \
   --net=host \
   -e CUSTOM_SMB_CONF="false" \
@@ -180,12 +185,12 @@ docker run -d --restart=always \
   -v timemachine-var-cache-samba:/var/cache/samba \
   -v timemachine-run-samba:/run/samba \
   -v /path/on/host/to/user/file/directory:/users \
-  mbentley/timemachine:smb
+  ghcr.io/yriveiro/docker-timemachine:latest
 ```
 
 ### Using a password file
 
-This is an example to using Docker secrets to pass the password via a file
+This is an example of using Docker secrets to pass the password via a file. `PASSWORD_FILE` is mutually exclusive with `PASSWORD`.
 
 `password.txt`
 
@@ -195,15 +200,14 @@ my_secret_password
 
 ### Example docker-compose file
 
-The follow example shows the key values required for in your compose file.
+The repository's [`compose.yaml`](compose.yaml) is a complete example. The secret configuration looks like this:
 
-```
-version: "3.3" # or greater
+```yaml
 services:
   timemachine:
     # ...
     environment:
-      - PASSWORD_FILE=/run/secrets/password
+      PASSWORD_FILE: /run/secrets/password
       # ...
     secrets:
       - password
@@ -213,11 +217,35 @@ secrets:
     file: ./password.txt
 ```
 
+Start it with `docker compose up -d`.
+
+## Building
+
+The image uses Docker BuildKit and the official Alpine base image:
+
+```bash
+docker build -t timemachine .
+```
+
+To build the multi-architecture image published to GitHub Container Registry:
+
+```bash
+docker buildx build \
+  --platform linux/amd64,linux/arm64,linux/arm/v7 \
+  -t ghcr.io/yriveiro/docker-timemachine:latest .
+```
+
+The image runs a `HEALTHCHECK` that verifies `dbus-daemon`, `avahi-daemon`, `smbd`, and `nmbd` are running.
+
 Thanks for [odarriba](https://github.com/odarriba) and [arve0](https://github.com/arve0) for their examples to start from.
 
 # Changes from mbentley/timemachine
 
 - Modified `README.md` to describe status and focus on SMB
-- Removed `Dockerfile.afp` for no more support
-- Modified `Dockerfile.smb` to use a different base image for ARM architectures and update the `apk` commands
-- removed extraneous compose files
+- Removed AFP support and its leftover configuration (`supervisord.afp.conf`, `CUSTOM_AFP_CONF`, and the Netatalk code path)
+- Replaced the ARM-only base image with official multi-architecture Alpine Linux (3.25)
+- Updated the Dockerfile for current Docker practices (OCI labels, `COPY --chmod`, `EXPOSE`, `HEALTHCHECK`, no `MAINTAINER`)
+- Removed the obsolete compose `version` key, fixed environment variable names, declared named volumes, and renamed the file to `compose.yaml`
+- Hardened shell scripts and supervision scripts for POSIX `sh` and ShellCheck
+- Added GitHub Actions CI for linting, image build, smoke tests, and multi-architecture publishing to GitHub Container Registry
+- Removed the obsolete Dockerfile symlink; `Dockerfile` is now the SMB image

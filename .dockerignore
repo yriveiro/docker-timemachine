@@ -1,0 +1,8 @@
+.git
+.github
+.dockerignore
+.gitignore
+*.md
+LICENSE
+compose.yaml
+password.txt

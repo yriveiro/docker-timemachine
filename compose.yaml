@@ -1,0 +1,37 @@
+services:
+  timemachine:
+    image: ghcr.io/yriveiro/docker-timemachine:latest
+    container_name: timemachine
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      CUSTOM_SMB_CONF: "false"
+      CUSTOM_USER: "false"
+      DEBUG_LEVEL: "1"
+      EXTERNAL_CONF: ""
+      HIDE_SHARES: "no"
+      MIMIC_MODEL: "TimeCapsule8,119"
+      TM_USERNAME: timemachine
+      TM_GROUPNAME: timemachine
+      TM_UID: "1000"
+      TM_GID: "1000"
+      PASSWORD: timemachine
+      SET_PERMISSIONS: "false"
+      SHARE_NAME: TimeMachine
+      SMB_PORT: "445"
+      VOLUME_SIZE_LIMIT: "0"
+      WORKGROUP: WORKGROUP
+    volumes:
+      - /path/to/your/timemachine/volume:/opt/timemachine
+      - timemachine-var-lib-samba:/var/lib/samba
+      - timemachine-var-cache-samba:/var/cache/samba
+      - timemachine-run-samba:/run/samba
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+
+volumes:
+  timemachine-var-lib-samba:
+  timemachine-var-cache-samba:
+  timemachine-run-samba:
