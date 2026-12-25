@@ -1,24 +1,18 @@
-#!/bin/bash
+#!/bin/sh
 
-set -e
+set -eu
 
-# initialize variables
-EXITCODE="0"
-PROCESSES="dbus-daemon afpd avahi-daemon"
+exit_code=0
 
-# check to see if processes are running
-for i in ${PROCESSES}
+for process in dbus-daemon avahi-daemon smbd nmbd
 do
-  if pgrep "${i}" >/dev/null 2>&1
+  if pgrep "${process}" >/dev/null 2>&1
   then
-    # process is running
-    echo "${i} is running"
+    echo "${process} is running"
   else
-    # process is not running
-    echo "${i} is NOT running"
-    EXITCODE="1"
+    echo "${process} is NOT running"
+    exit_code=1
   fi
 done
 
-# exit returning proper exit code
-exit ${EXITCODE}
+exit "${exit_code}"
