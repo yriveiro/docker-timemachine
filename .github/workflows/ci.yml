@@ -17,7 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: ShellCheck
-        run: shellcheck entrypoint.sh healthcheck.sh s6/.s6-svscan/crash s6/.s6-svscan/finish s6/*/run
+        run: shellcheck entrypoint.sh healthcheck.sh s6/.s6-svscan/crash s6/.s6-svscan/finish s6/*/run .github/scripts/smoke-test.sh
       - name: Hadolint
         uses: hadolint/hadolint-action@06be81baf89a55ffd0e24b8f04a4185738dd3387 # v3.5.0
         with:
@@ -34,7 +34,7 @@ jobs:
       - name: Build image
         run: docker build --tag timemachine:ci .
       - name: Smoke test
-        run: docker run --rm --entrypoint /bin/sh timemachine:ci -c 'smbd --version && nmbd --version && command -v s6-svscan >/dev/null && sh -n /entrypoint.sh && sh -n /healthcheck.sh'
+        run: .github/scripts/smoke-test.sh
 
   publish:
     if: github.event_name == 'push'

@@ -260,7 +260,7 @@ cat >> /etc/avahi/services/smbd.service <<'EOF'
 </service-group>
 EOF
 
-for pidfile in /run/samba/nmbd.pid /run/samba/smbd.pid /run/dbus.pid /run/avahi-daemon/pid
+for pidfile in /run/samba/nmbd.pid /run/samba/smbd.pid /run/avahi-daemon/pid
 do
   if [ -f "${pidfile}" ]
   then
